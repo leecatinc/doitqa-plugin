@@ -1,0 +1,8 @@
+{
+  "name": "doitqa",
+  "version": "0.1.0",
+  "description": "DoItQA 계정에 연결해 프로젝트, 보드, 태스크, 문서, 댓글을 읽고 태스크와 댓글을 다룹니다.",
+  "author": {
+    "name": "LeeCat"
+  }
+}

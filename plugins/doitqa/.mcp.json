@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "doitqa": {
+      "type": "http",
+      "url": "${DOITQA_MCP_URL:-https://doitqa.leecat.co.kr/mcp}"
+    }
+  }
+}

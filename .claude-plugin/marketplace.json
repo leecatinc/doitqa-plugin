@@ -1,0 +1,14 @@
+{
+  "name": "doitqa",
+  "description": "DoItQA의 MCP 연결과 사용 스킬을 설치하는 마켓플레이스",
+  "owner": {
+    "name": "LeeCat"
+  },
+  "plugins": [
+    {
+      "name": "doitqa",
+      "source": "./plugins/doitqa",
+      "description": "브라우저 OAuth로 연결하는 DoItQA MCP와 사용 스킬"
+    }
+  ]
+}
