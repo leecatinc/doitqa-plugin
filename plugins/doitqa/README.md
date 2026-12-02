@@ -11,7 +11,7 @@ Claude Code에서 마켓플레이스를 추가하고 플러그인을 설치합�
 /plugin install doitqa@doitqa
 ```
 
-플러그인은 `https://doitqa.leecat.co.kr/mcp`에 연결합니다. 다른 DoItQA 서버를 쓰면 Claude Code를 실행하기 전에 환경 변수 `DOITQA_MCP_URL`에 그 서버의 MCP 주소(`<서버 주소>/mcp`)를 설정합니다.
+플러그인은 `https://doitqa.com/mcp`에 연결합니다. 다른 DoItQA 서버를 쓰면 Claude Code를 실행하기 전에 환경 변수 `DOITQA_MCP_URL`에 그 서버의 MCP 주소(`<서버 주소>/mcp`)를 설정합니다.
 
 현재 세션에 적용하려면 `/reload-plugins`를 실행하거나 새 세션을 시작합니다.
 
