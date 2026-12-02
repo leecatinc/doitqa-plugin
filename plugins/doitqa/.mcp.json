@@ -2,7 +2,8 @@
   "mcpServers": {
     "doitqa": {
       "type": "http",
-      "url": "${DOITQA_MCP_URL:-https://doitqa.com/mcp}"
+      "url": "${DOITQA_MCP_URL:-https://doitqa.com/mcp}",
+      "headersHelper": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/doitqa/scripts/connect.py\" headers"
     }
   }
 }

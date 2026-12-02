@@ -8,7 +8,7 @@
     {
       "name": "doitqa",
       "source": "./plugins/doitqa",
-      "description": "브라우저 OAuth로 연결하는 DoItQA MCP와 사용 스킬"
+      "description": "링크로 연결하는 DoItQA MCP와 사용 스킬"
     }
   ]
 }
