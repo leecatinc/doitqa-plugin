@@ -1,6 +1,6 @@
 {
   "name": "doitqa",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "DoItQA 계정에 링크로 연결해 프로젝트, 보드, 태스크, 문서, 댓글, 테스트 시나리오, AI 참고 문서를 읽고 정해진 일을 합니다.",
   "author": {
     "name": "LeeCat"
