@@ -1,6 +1,6 @@
 {
   "name": "doitqa",
-  "version": "0.7.0",
+  "version": "0.10.2",
   "description": "DoItQA 계정에 링크로 연결해 프로젝트, 보드, 태스크, 문서, 댓글, 테스트 시나리오, AI 참고 문서를 읽고, 이미지와 파일이 든 글과 댓글을 씁니다.",
   "author": {
     "name": "LeeCat"
