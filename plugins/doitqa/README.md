@@ -4,6 +4,18 @@
 
 Claude Code용 플러그인입니다. DoItQA 원격 MCP 연결과 사용 스킬을 함께 설치합니다. API 키는 쓰지 않고, 링크로 연결합니다.
 
+## 업데이트
+
+Claude Code에서 DoItQA 도구를 쓰거나 연결 스크립트로 연결·직접 호출하면 그날 처음 한 번만 백그라운드에서 새 버전을 확인하고 설치합니다. 기기의 현지 날짜를 기준으로 같은 Claude 설정을 쓰는 세션끼리 확인 기록을 공유합니다. 실패해도 작업은 계속되고 다음 사용일에 다시 확인합니다. 새 버전은 `/reload-plugins`를 실행하거나 Claude Code를 다시 열면 적용됩니다.
+
+“DoItQA 플러그인 업데이트해줘”라고 하면 당일 확인 여부와 관계없이 바로 업데이트합니다. 자동 확인을 끄려면 Claude Code를 시작하기 전에 `DOITQA_AUTO_UPDATE=0`을 설정하세요. 직접 요청한 업데이트는 계속 사용할 수 있습니다.
+
+0.11.0 이전 버전은 처음 한 번 아래 명령으로 업데이트한 뒤 플러그인을 다시 로드하세요. 원격 MCP만 연결한 도구에는 이 기능이 적용되지 않습니다.
+
+```sh
+claude plugin marketplace update doitqa && claude plugin update doitqa@doitqa
+```
+
 ## 설치
 
 설치와 연결 시작은 LLM이 직접 합니다. Claude Code에 설치 안내 링크(`<서버 주소>/mcp/install`)를 주거나 "DoItQA 설치해줘"라고 하면, Claude가 셸에서 아래 두 명령을 실행해 플러그인을 설치하고(이미 있으면 건너뜀) 이어서 링크로 연결을 시작합니다. 사용자는 `/plugin` 명령을 입력하지 않습니다.

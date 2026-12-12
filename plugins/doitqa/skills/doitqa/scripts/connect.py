@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import secrets
+import subprocess
 import sys
 import time
 import urllib.error
@@ -376,11 +377,25 @@ def call(tool, args):
     return 1 if result.get("isError") else 0
 
 
+def check_for_update():
+    # Script fallback for sessions where the plugin's MCP tools aren't loaded yet.
+    if os.environ.get("DOITQA_AUTO_UPDATE") == "0":
+        return
+    updater = os.path.join(os.path.dirname(os.path.abspath(__file__)), "update.py")
+    try:
+        subprocess.Popen([sys.executable, "-I", updater, "--daily"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
     cmd = argv[0]
+    if cmd == "connect" or (cmd == "finish" and len(argv) in (1, 2)) or (cmd == "call" and len(argv) >= 2):
+        check_for_update()
     if cmd == "connect":
         wait = int(argv[argv.index("--wait") + 1]) if "--wait" in argv else 600
         renew = argv[argv.index("--renew") + 1] if "--renew" in argv else None

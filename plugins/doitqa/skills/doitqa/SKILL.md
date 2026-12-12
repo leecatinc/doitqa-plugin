@@ -1,6 +1,6 @@
 ---
 name: doitqa
-description: Use for DoItQA work - installing or connecting DoItQA ("DoItQA 설치해줘", "DoItQA 연결해줘"), reading DoItQA projects, boards, tasks, documents, comments, attachments, test scenarios and AI reference documents, the allowed writes (tasks, status, assignee, priority, due date, tags, a title for an untitled task, deleting and restoring posts on the web's rules, editing and deleting your own comments, documents, Markdown bodies with images and files, comments with images, AI history records, scenarios, cases, runs, results, AI reference documents), and working on DoItQA tasks ("이 보드의 TO DO 태스크 모두 처리해줘"). Also use when DoItQA tools are missing or say authorization is required.
+description: Use for DoItQA work - installing, updating ("DoItQA 플러그인 업데이트해줘", "플러그인 업데이트") or connecting DoItQA ("DoItQA 설치해줘", "DoItQA 연결해줘"), reading DoItQA projects, boards, tasks, documents, comments, attachments, test scenarios and AI reference documents, the allowed writes (tasks, status, assignee, priority, due date, tags, a title for an untitled task, deleting and restoring posts on the web's rules, editing and deleting your own comments, documents, Markdown bodies with images and files, comments with images, AI history records, scenarios, cases, runs, results, AI reference documents), and working on DoItQA tasks ("이 보드의 TO DO 태스크 모두 처리해줘"). Also use when DoItQA tools are missing or say authorization is required.
 ---
 
 # DoItQA
@@ -11,7 +11,11 @@ Do the installing and connecting yourself; never hand the user commands to run w
 
 ## Installing and updating
 
-This skill is installed with the plugin. If the user asks to install or update DoItQA in Claude Code, run in the shell (skip what is already installed): `claude plugin marketplace add https://github.com/leecatinc/doitqa-plugin` and `claude plugin install doitqa@doitqa`, then start connecting below. If the shell cannot be used, tell the user one thing only: "터미널에서 `claude plugin marketplace add https://github.com/leecatinc/doitqa-plugin && claude plugin install doitqa@doitqa`를 한 번 실행한 뒤 Claude Code를 다시 열고 'DoItQA 연결해줘'라고 말해 주세요." For another DoItQA server set `DOITQA_MCP_URL` to its MCP address (`<server>/mcp`) before starting Claude Code.
+When the user asks to update this plugin, immediately run `python3 -I <base>/scripts/update.py --now` from the installed DoItQA skill directory, even if already checked today or automatic checks are disabled. Report the CLI result. If updated, explain that `/reload-plugins` or restarting Claude Code loads it. If already current, say so. If it fails, report the failure and any approval needed. Never auto-confirm marketplace prompts or reconnect as part of an update. On older versions without this helper, run `claude plugin marketplace update doitqa && claude plugin update doitqa@doitqa`.
+
+Automatic checks run in the background on first use each local day. Set `DOITQA_AUTO_UPDATE=0` before launching Claude Code to turn off these automatic checks. Explicit manual updates still work. Do not run an extra check for ordinary requests.
+
+If the user asks to install DoItQA in Claude Code, run in the shell (skip what is already installed): `claude plugin marketplace add https://github.com/leecatinc/doitqa-plugin` and `claude plugin install doitqa@doitqa`, then start connecting below. If the shell cannot be used, tell the user one thing only: "터미널에서 `claude plugin marketplace add https://github.com/leecatinc/doitqa-plugin && claude plugin install doitqa@doitqa`를 한 번 실행한 뒤 Claude Code를 다시 열고 'DoItQA 연결해줘'라고 말해 주세요." For another DoItQA server set `DOITQA_MCP_URL` to its MCP address (`<server>/mcp`) before starting Claude Code.
 
 ## Connecting (링크로 연결)
 
