@@ -37,7 +37,7 @@ After connecting in the current session, the `doitqa` MCP tools may not be loade
 
 ## Using DoItQA
 
-Read first: find targets with the list tools (`list_projects`, `list_boards`, `list_tasks`, `list_documents`, `list_scenarios`, `list_ai_reference`), then the get/read tools. Use only IDs returned by these tools; do not guess project, board, status or member IDs.
+Read first: find targets with the list tools (`list_projects`, `list_project_members`, `list_boards`, `list_tasks`, `list_documents`, `list_scenarios`, `list_ai_reference`), then the get/read tools. Use only IDs returned by these tools; do not guess project, board, status or member IDs.
 
 Writes are limited to what the tools offer (tasks, task status and assignee, a title for an untitled task (`set_task_title`), task bodies (`edit_task`), documents on document boards (`create_document`, `edit_document`), comments on tasks, documents, AI reference documents and test cases (private with `private: true` except on test cases; your own switched with `set_comment_visibility`), AI history records (`add_ai_history`, read with `list_ai_history`), task property values (`set_task_properties` or `create_task` `properties`; new values only from the options turned on in the board (a value the task already has from an option the board turned off may be kept or removed) — read the board's properties and options with `list_task_properties`, filter `list_tasks` with `property_options`), test scenarios/cases/runs/results, AI reference documents, deactivate and restore). Tasks, documents and AI reference documents cannot be deleted. Use `add_task_property_option` to add an option to a select property enabled on a task board. Call `delete_task_property_option` only when the user explicitly asks to delete that option from the project. This deletion affects every board and task, and requires project admin access. Both tools may require reconnecting and approving the new permissions. Before a write the user did not clearly ask for, tell the user exactly what will be written and where, and wait for their confirmation. When the user asks you to work on tasks, the status changes, titles and AI history records in "태스크를 처리할 때" below are part of that request. Writes are recorded under the connected user's name.
 
@@ -90,6 +90,14 @@ iPhone 15 시뮬레이터에서 같은 주문을 조회했습니다. 푸시 수�
 - **생성 출처(AI 작성·수동 작성·출처 미확인)**: 출처는 서버가 결정하며 클라이언트가 지정할 수 없습니다. 웹·앱 직접 생성은 `manual`(수동 작성), MCP 및 AI 검토 생성은 `ai`(AI 작성), 출처 근거가 없는 과거 항목은 `unknown`(출처 미확인)입니다. 수정해도 출처는 변하지 않고, 복사해도 원본 출처가 유지됩니다. 시나리오 목록·상세의 `author_origins` 배열은 검색·페이지와 무관하게 현재 활성 케이스들의 출처를 중복 없이 반환하며(활성 케이스가 없으면 시나리오 최초 출처 사용, 비활성·삭제·비공개 제외), 케이스 목록·상세는 `author_origin` 문자열을 반환합니다.
 - **명시적 QA 요청 검토 절차**: 사용자가 선택한 요청사항 추가와 특정 케이스 재검토 요청만 처리합니다. 먼저 보드 주소의 프로젝트를 저장소 루트의 `.doitqa.json` 또는 사용자가 확인한 작업 폴더와 대조하고, 확인할 수 없으면 요청을 확보하지 말고 사용자에게 묻습니다. `list_qa_requests`로 대기 요청만 조회하고 `read_qa_request`로 원문·첨부·리비전과 비교 기준을 읽은 뒤 같은 보드의 기존 시나리오·케이스를 확인하세요. `claim_qa_request`로 작업 ID를 확보해 같은 프로젝트·저장소·작업 ID로 5분 안에 갱신합니다. 이미 열린 대상 요청이 편집되면 새 행 없이 동일 ID로 최신화되며 원문·첨부·권한은 유지되지만 기존 작업 ID는 무효화됩니다. 실제 대기 중인 요청이 있을 때만 결과 기록이 차단되며, 요청을 삭제해 다른 대기가 없으면 즉시 실행·기록할 수 있습니다. 근거가 부족하면 `mark_qa_request_needs_info`에 확인할 내용과 근거를 남기고, 저장소 코드는 변경하지 마세요.
 - **재조회 검증**: 기한이 지나거나 기준·리비전이 바뀌면 `read_qa_request`·`get_scenario_case` 등으로 다시 읽어 최신 내용으로 재판단하세요. 직접 작성·편집·복사나 명시적 요청 검토를 마친 뒤에도 시나리오·케이스를, 기존 검토 권한이 있을 때만 `list_qa_requests`를 다시 읽어 원문·구조·`author_origin`/`author_origins`·대기 요청 여부·결과 기록 가능 상태를 확인합니다.
+
+## 프로젝트 팀원 조회와 업무 배정
+
+- 팀원을 찾을 때는 list_project_members(project_id)를 호출합니다. 각 멤버의 user_id, name, role을 반환합니다. role은 프로젝트 권한(owner, admin, editor, viewer)입니다. FE·BE 같은 직무는 사용자나 해당 프로젝트의 작업 지침이 지정한 담당자 이름 또는 ID로 확인합니다.
+- 예를 들어 “BE 담당 김민수에게 배정해 줘”라는 요청을 받으면 get_task로 대상 이슈의 project_id와 현재 담당자를 확인하고 그 프로젝트에서 김민수를 찾습니다. 이름이 일치하는 사람이 없거나 여러 명이면 배정하지 말고 사용자에게 확인합니다. 직무만 주어졌는데 담당자 매핑이 없거나 모호해도 마찬가지입니다. 다른 프로젝트의 ID나 임의의 계정을 쓰지 마세요.
+- 조회만 요청받으면 변경하지 않습니다. 배정만 요청받으면 아래의 작업 수임 절차를 시작하지 않습니다. 다음 인계 조건에 해당할 때만 배정 전에 상태를 바꿉니다.
+- 진행 중인 이슈 인계: 대상 팀원을 한 명으로 확정한 뒤 get_task로 다시 확인합니다. 현재 assignee.id가 connected_user_id와 같고 상태가 IN PROGRESS이며 다른 팀원에게 넘기는 경우, list_boards에서 해당 보드의 TO DO를 찾아 먼저 set_task_status(task_id, status_id: TO DO의 ID)를 호출합니다. get_task로 TO DO 전환과 기존 담당자 유지를 확인한 뒤에만 담당자를 변경합니다. TO DO가 없거나 모호하면 변경하지 않습니다. 상태 변경이나 확인에 실패하거나 담당자가 달라졌으면 인계를 멈추고 현재 확인된 내용을 알립니다.
+- 배정 대상이 이미 담당자라면 다시 지정하지 않습니다. 그 외에는 set_task_assignee(task_id, assignee_id: user_id)를 호출한 뒤 get_task로 assignee.id가 일치하는지 확인합니다. 위 인계에서는 TO DO 유지도 확인합니다. 접근이 거부되거나 확인에 실패하면 해당 이슈의 배정을 멈추고 상태 변경과 담당자 변경이 각각 어디까지 됐는지 알립니다. 새 담당자 대신 IN PROGRESS로 되돌리지 않습니다.
 
 ## 태스크를 처리할 때
 
