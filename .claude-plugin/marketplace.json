@@ -2,7 +2,7 @@
   "name": "doitqa",
   "description": "DoItQA의 MCP 연결과 사용 스킬을 설치하는 마켓플레이스",
   "metadata": {
-    "version": "0.11.0"
+    "version": "0.11.1"
   },
   "owner": {
     "name": "LeeCat"
@@ -12,7 +12,7 @@
       "name": "doitqa",
       "source": "./plugins/doitqa",
       "description": "링크로 연결하는 DoItQA MCP와 사용 스킬(설치·연결은 LLM이 직접, 태스크 작업 안내)",
-      "version": "0.11.0"
+      "version": "0.11.1"
     }
   ]
 }
