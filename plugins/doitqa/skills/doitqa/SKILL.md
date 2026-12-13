@@ -35,6 +35,13 @@ Starting `connect` again forgets the previous link. Do not run `/mcp` authentica
 
 After connecting in the current session, the `doitqa` MCP tools may not be loaded until the session reconnects its MCP servers. Until then use the script: `call --list` lists tools, and `call <tool> '<json arguments>'` runs one (for example `call list_projects '{}'`). If the tools are not visible in this session after connecting, tell the user one thing: "Claude Code를 다시 열어 주세요". In later sessions use the `doitqa` MCP tools directly (hosts may add a plugin namespace to their names).
 
+## 이슈 검토와 기록
+
+- 댓글은 사람끼리 대화하는 공간입니다. AI는 검토 의견, 질문, 진행 상황, 작업 결과를 공개·비공개 댓글로 쓰지 않습니다. 사용자에게 확인할 사항은 현재 대화에서 묻습니다. 검토만 요청받으면 담당자나 상태를 바꾸지 않습니다.
+- 검토 내용을 기록할 때는 `get_task(include_markdown: true)`와 `list_comments`로 최신 내용을 먼저 확인합니다. 기존 이슈 본문의 ‘AI 검토’ 구역에 확인한 사실, 근거, 제안을 구분해 정리합니다. 같은 검토는 해당 구역을 갱신합니다. 사람이 쓴 내용과 서식, 링크, 이미지, 첨부 및 `asset:` 참조를 모두 보존해 `edit_task`에 전체 본문과 읽은 시점의 `base_updated_at`을 보냅니다.
+- 읽기 전용 요청이거나 쓰기 권한이 없으면 아무것도 기록하지 않고 그 이유를 대화에서 알립니다. 원문을 온전히 보존할 수 없거나 `edit_conflict`가 발생하면 쓰기를 중단하고 최신 본문을 다시 확인합니다. 덮어쓰지 말고 반영하지 못한 이유와 검토 내용을 대화에서 알립니다.
+- 저장 후 다시 읽어 반영을 확인하고 작업 요약은 AI 이력 탭에 `add_ai_history`로 건별 한 번만 남깁니다. 각 쓰기마다 별도의 `request_id`를 사용하고 동일 요청 재시도에는 같은 값을 유지합니다. 이력을 기록할 수 없으면 사용자에게 알리고 댓글로 대체하지 않습니다.
+
 ## Using DoItQA
 
 Read first: find targets with the list tools (`list_projects`, `list_project_members`, `list_boards`, `list_tasks`, `list_documents`, `list_scenarios`, `list_ai_reference`), then the get/read tools. Use only IDs returned by these tools; do not guess project, board, status or member IDs.
