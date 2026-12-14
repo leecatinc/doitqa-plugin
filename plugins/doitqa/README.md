@@ -143,6 +143,16 @@ DoItQA의 '이슈'와 '백로그 항목'은 MCP에서 태스크(task)다. 이슈
 - 이전 기록과 남길 수 없을 때: 작업을 시작할 때(0) 처음 읽기) list_ai_history(task_id, include_detail: true)로 그 태스크의 이전 기록을 읽어 이전 시도를 참고합니다. 읽을 수 없으면(서버가 도구를 모름, 이전 동의로 거부) 없이 계속합니다. AI 이력은 2)·3)·4)의 다시 확인 비교에 들어가지 않습니다. 태스크는 읽을 수 있는데 AI 이력 도구만 쓸 수 없으면(서버가 도구를 모름, 이전 동의로 거부) 작업과 상태 바꾸기는 그대로 마치고, 기록은 남기지 않고 결과(result·summary·final_status 내용)를 사용자에게 답으로만 알립니다. 이전 동의로 거부되었으면 다시 연결하라고도 알립니다. 태스크를 읽을 수 없게 되었으면(삭제, 볼 수 없게 됨, 비활성) 위 순서대로 상태를 바꾸지 않고 멈추고, AI 이력도 남기지 않고(비공개·공개 댓글로도 대신 남기지 않음) 멈춘 이유와 마지막으로 확인한 상태를 답으로 알립니다. 문서·AI 참고 문서를 고쳐 달라는 부탁을 처리했을 때도 그 글에 final_status 없이 기록을 하나 남길 수 있습니다. 비공개 댓글(add_comment의 private, set_comment_visibility)은 사람이 쓰는 기능으로 그대로 있습니다.
 <!-- task-work:end -->
 
+## 기존 글과 댓글 수정
+
+사용자가 글의 문구나 서식만 고쳐 달라고 하면 담당자와 상태는 그대로 둡니다. 새 글이나 댓글을 작성하지 않고 요청받은 원문을 수정합니다.
+
+- 이슈와 백로그는 get_task로 읽고 edit_task로 제목과 본문을 수정합니다. 일반 문서는 get_document와 edit_document를 사용합니다. 제목만 바꿀 때는 본문을 보내지 않습니다.
+- 댓글은 사용자가 직접 수정을 요청한 경우에만 list_comments에서 해당 ID와 작성자를 확인하고 edit_comment로 연결한 계정의 댓글만 수정합니다. AI 검토 결과는 기존 본문에 반영하고 처리 내역은 AI 이력에 남깁니다.
+- 수정 직전에 include_editor: true로 원문을 읽습니다. body_editor에서 요청한 부분만 고치고 문단, 정렬, 서식, 링크, 이미지 크기, 첨부와 멘션을 유지합니다. 수정한 body_editor 전체와 방금 읽은 updated_at을 base_updated_at으로 함께 보냅니다. 이 방식에서는 이미지·첨부·멘션 ID를 추가하거나 빼지 않습니다. text, body_markdown, files를 함께 보내지 않습니다.
+- 일반 텍스트 댓글만 text로 수정할 수 있습니다. editor_body_required가 나오면 원문을 다시 읽고 body_editor를 사용합니다. 서식 손실을 임의로 허용하지 않습니다. edit_conflict가 발생하면 최신 원문과 비교하고 변경이 겹치면 사용자에게 확인합니다. 저장 후 같은 ID를 다시 조회해 수정 결과와 기존 자료를 확인합니다.
+- AI 참고 문서는 edit_ai_reference를 사용합니다. 테스트 시나리오 그룹, 시나리오, 케이스, 회차, 결과는 각각 edit_scenario_group, edit_scenario, edit_scenario_case, edit_scenario_run, edit_case_result의 입력 규칙을 따릅니다.
+
 ## 백로그를 개발 이슈로 나누기
 
 - /projects#backlogs는 접근 가능한 전체 프로젝트, /p/<프로젝트 ID>#backlogs는 해당 프로젝트가 범위다. list_projects → list_boards에서 kind=task, subtype=backlog를 골라 list_tasks로 조회한다. #issues는 subtype=issue만 조회한다. 링크로 화면 필터나 추가 권한이 전달되지 않는다.
