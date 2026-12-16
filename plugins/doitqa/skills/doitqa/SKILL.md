@@ -190,6 +190,12 @@ iPhone 15 시뮬레이터에서 같은 주문을 조회했습니다. 푸시 수�
 
 ## 태스크를 처리할 때
 
+### 이슈·백로그 통합 조회
+- 조회·검색에는 search_tasks를 먼저 사용한다. /projects#issues는 전체, /p/<프로젝트 ID>#issues는 project_ids, 보드 주소는 그 주소의 project_ids와 board_ids를 함께 지정한다. #backlogs는 kinds=["backlog"], 두 유형을 함께 요청하면 kinds=["issue","backlog"]를 사용한다. 프로젝트·보드 목록을 먼저 순회하지 않는다. 보드 이름만 필요하면 list_boards에 tasks_only=true를 사용한다.
+- “내 담당”은 mine=true, “미배정”은 unassigned=true다. 언급하지 않은 조건을 추가하지 않는다. “TO DO”는 status_names=["TO DO"], “DONE·CANCELED 제외”는 exclude_status_names=["DONE","CANCELED"], “완료 설정 기준 미완료”는 completion="not_done", “화면 미완료”는 completion="dashboard_open"이다. 마지막 조건은 AI VERIFIED와 VERIFIED도 제외한다. 다시 열린 항목은 reopened=true로 찾는다.
+- q는 제목·태그·본문을 검색한다. 제목과 본문만 찾으려면 fields=["title","body"]를 보낸다. 전체 건수가 필요할 때만 include_total=true를 사용한다. next_cursor가 있으면 동일 조건으로 cursor에 넣어 이어 읽는다. 한 페이지라도 body_index_pending이 참이면 본문 검색 준비 중이므로 전체 결과로 단정하지 않는다. 접근 거절과 빈 결과를 구분한다. 제목·담당자·상태·프로젝트·보드·다시 열림 여부와 url을 전달한다. 상세가 필요한 글만 get_task로 읽는다. 조회 요청으로 글을 변경하지 않는다.
+- 아래 목록 순회 지침은 search_tasks를 제공하지 않는 구버전 서버에서만 사용한다. 접근 오류나 검색 준비 중에는 보드별로 반복 호출하지 않는다.
+
 <!-- task-work:start -->
 **태스크 처리를 부탁받으면 각 태스크의 담당자가 연결된 사용자임을 먼저 확인하고 상태 바꾸기를 반드시 합니다. 담당자가 없으면 연결된 사용자에게 배정하고 확인한 뒤 진행, 변경을 마치면 해결, 자체 QA를 통과하면 AI 검증(상태 이름 고르기와 없을 때의 처리는 아래 규칙). 예: TO DO / IN PROGRESS / RESOLVED / AI VERIFIED / DONE / CANCELED 보드에서는 IN PROGRESS → RESOLVED → AI VERIFIED이고, DONE은 사람이 확인하고 바꿉니다.**
 
