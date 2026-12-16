@@ -180,3 +180,10 @@ DoItQA의 '이슈'와 '백로그 항목'은 MCP에서 태스크(task)다. 이슈
 - 항목별 request_id를 기록한다. 응답이 끊기면 같은 연결에서 같은 입력과 키로 재시도한다. 생성한 이슈 ID가 있으면 생성은 건너뛴다. link_backlog_issue(backlog_id, issue_id)로 연결하고 양쪽 list_task_relations를 확인한다. 배정 요청은 set_task_assignee 후 get_task로 검증한다. 연결 해제 요청은 unlink_backlog_issue로 처리하며 양쪽 글은 유지된다.
 - 개발 확정 이후 작업 시작은 개발 중, 취소 외 모든 이슈가 DONE이면 완료다. AI VERIFIED와 VERIFIED는 완료 전 단계다. 다시 열면 개발 중으로 돌아간다. 연결이 없거나 전부 취소되면 개발 확정으로 돌아가므로 다음 결정을 확인한다. 보류 중에는 자동으로 바뀌지 않는다.
 - 완료 수와 분모는 열람 가능한 이슈에서 CANCELED를 제외해 표시한다. 원본 상태는 서버에서 get_task로 다시 읽는다. 일부 실패하면 성공한 항목, 실패 단계, 재시도 대상을 구분한다. 처리 근거와 결과는 add_ai_history에 남긴다. 댓글을 사용하거나 더 좁은 권한의 제목·주소를 다른 글에 남기지 않는다.
+
+### 테스트 시나리오 그룹 관리와 실행
+
+- 그룹별 현황은 `list_scenario_groups(board_id)` 한 번으로 조회한다. 비활성 그룹 확인·재활성화는 `include_inactive=true`로 조회한다. 권한 내에서 보이는 소속과 설명, 활성 여부, 최근 테스트일(last_test_at), 진행률(tested/total), 통과율(passed/tested)을 안내한다. AI 통과도 포함한다. 보류는 실행에 포함하고 본문이 바뀐 케이스는 재시험 전까지 실행 수에서 뺀다. 실행 0건이면 통과율은 미집계다.
+- `create_scenario_group`, `edit_scenario_group`에서 description은 최대 500자다. 이름이나 설명만 바꿀 때는 소속을 바꾸지 않는다. 비활성화 요청에 그룹 삭제나 개별 시나리오 비활성화를 사용하지 않는다.
+- 비활성화 전 현재 목록의 stats.excluded(새로 제외), eligible − excluded(계속 활성)를 사용자에게 보여주고 확인받는다. 보이는 항목 기준임을 알린다. `edit_scenario_group`에 board_id, group_id, active=false, 방금 받은 impact_token만 보낸다. group_changed가 오면 다시 조회해 차이를 설명하고 재확인한다. 재활성화는 두 ID와 active=true만 보낸다. 소속을 모두 제거하면 미지정 상태가 되어 다시 실행될 수 있음을 알린다.
+- 전체·직접 선택·그룹 회차 모두 개별 비활성 또는 비활성 그룹에만 속한 시나리오는 실행하지 않는다. 다른 활성 그룹에도 속하거나 그룹 미지정이면 개별 활성인 경우에만 실행한다. 그룹 테스트는 `create_scenario_run`에 targets={"mode":"group","group_id":"선택한 활성 그룹 ID"}를 보낸다. 실행 전 최신 대상 목록을 확인하고 비활성 오류 시 자동으로 활성화하거나 전체 회차로 전환하지 않는다. 기존 결과와 회차는 유지된다.
