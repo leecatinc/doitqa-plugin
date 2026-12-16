@@ -5,7 +5,7 @@ description: Use for DoItQA work - installing, updating ("DoItQA 플러그인 �
 
 # DoItQA
 
-**태스크 처리를 부탁받으면 각 태스크의 담당자가 연결된 사용자임을 먼저 확인하고 상태 바꾸기를 반드시 합니다. 담당자가 없으면 연결된 사용자에게 배정하고 확인한 뒤 진행, 변경을 마치면 해결, 자체 QA를 통과하면 AI 검증(상태 이름 고르기와 없을 때의 처리는 아래 규칙). 예: TO DO / IN PROGRESS / RESOLVED / AI VERIFIED / DONE / CANCELED 보드에서는 IN PROGRESS → RESOLVED → AI VERIFIED이고, DONE은 사람이 확인하고 바꿉니다.**
+**태스크 처리를 부탁받으면 각 태스크의 담당자가 연결된 사용자임을 먼저 확인하고 상태 바꾸기를 반드시 합니다. 담당자가 없으면 연결된 사용자에게 배정하고 확인한 뒤 진행, 변경을 마치면 해결, 자체 QA를 통과하면 AI 검증(상태 이름 고르기와 없을 때의 처리는 아래 규칙). 예: TO DO / IN PROGRESS / RESOLVED / AI VERIFIED / DONE / CANCELED 보드에서는 IN PROGRESS → RESOLVED → AI VERIFIED이고, DONE은 사람이 확인하고 바꿉니다. 조회 후 다음 대화에서 작업을 요청받아도 각 이슈에 같은 절차를 적용합니다. 코드나 파일을 수정하기 전에 get_task로 담당자와 진행 상태를 확인하세요. 미배정이면 connected_user_id로 먼저 배정하고 다시 확인한 뒤 진행 상태로 전환하세요. 담당자가 다르면 명시적인 재배정 요청 없이 덮어쓰지 마세요. 이슈별로 확인한 담당자와 상태 전환 결과를 완료 보고에 포함하세요.**
 
 Do the installing and connecting yourself; never hand the user commands to run while you can run them. The user's only part is the browser (open the link, log in, press "연결 허용"). Never ask for API keys, passwords or tokens.
 
@@ -197,7 +197,7 @@ iPhone 15 시뮬레이터에서 같은 주문을 조회했습니다. 푸시 수�
 - 아래 목록 순회 지침은 search_tasks를 제공하지 않는 구버전 서버에서만 사용한다. 접근 오류나 검색 준비 중에는 보드별로 반복 호출하지 않는다.
 
 <!-- task-work:start -->
-**태스크 처리를 부탁받으면 각 태스크의 담당자가 연결된 사용자임을 먼저 확인하고 상태 바꾸기를 반드시 합니다. 담당자가 없으면 연결된 사용자에게 배정하고 확인한 뒤 진행, 변경을 마치면 해결, 자체 QA를 통과하면 AI 검증(상태 이름 고르기와 없을 때의 처리는 아래 규칙). 예: TO DO / IN PROGRESS / RESOLVED / AI VERIFIED / DONE / CANCELED 보드에서는 IN PROGRESS → RESOLVED → AI VERIFIED이고, DONE은 사람이 확인하고 바꿉니다.**
+**태스크 처리를 부탁받으면 각 태스크의 담당자가 연결된 사용자임을 먼저 확인하고 상태 바꾸기를 반드시 합니다. 담당자가 없으면 연결된 사용자에게 배정하고 확인한 뒤 진행, 변경을 마치면 해결, 자체 QA를 통과하면 AI 검증(상태 이름 고르기와 없을 때의 처리는 아래 규칙). 예: TO DO / IN PROGRESS / RESOLVED / AI VERIFIED / DONE / CANCELED 보드에서는 IN PROGRESS → RESOLVED → AI VERIFIED이고, DONE은 사람이 확인하고 바꿉니다. 조회 후 다음 대화에서 작업을 요청받아도 각 이슈에 같은 절차를 적용합니다. 코드나 파일을 수정하기 전에 get_task로 담당자와 진행 상태를 확인하세요. 미배정이면 connected_user_id로 먼저 배정하고 다시 확인한 뒤 진행 상태로 전환하세요. 담당자가 다르면 명시적인 재배정 요청 없이 덮어쓰지 마세요. 이슈별로 확인한 담당자와 상태 전환 결과를 완료 보고에 포함하세요.**
 
 사용자가 태스크 처리(하나든, "이 보드의 TO DO 태스크 모두 처리해줘"처럼 여럿이든)를 부탁하면 처리하는 태스크마다 아래 순서를 따르세요. 처리를 부탁받지 않은 태스크에는 아무것도 하지 않습니다. 서버는 이 순서를 확인하지 않으므로 직접 지켜야 합니다.
 
