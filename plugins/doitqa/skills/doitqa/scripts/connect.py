@@ -20,6 +20,9 @@ import base64
 import hashlib
 import json
 import os
+import re
+import uuid
+from datetime import datetime
 import secrets
 import subprocess
 import sys
@@ -342,7 +345,214 @@ def headers():
     return 0
 
 
-def call(tool, args):
+def _direct_write(tool, args):
+    action = args.get("action")
+    if tool == "attachment_upload":
+        return True
+    if tool == "screenmap":
+        return action == "confirm_image"
+    if tool == "private_notes":
+        return action == "upload_image" and "upload_id" in args
+    if tool == "agenda":
+        return (action == "file_add" and "upload_id" in args) or (
+            action == "batch" and isinstance(args.get("ops"), list) and any(isinstance(op, dict) and op.get("action") == "file_add"
+                                      and "upload_id" in op for op in args.get("ops") or []))
+    fields = []
+    if tool in ("create_task", "edit_task", "create_document", "edit_document",
+                "add_comment", "create_scenario_case", "edit_scenario_case"):
+        fields.append("files")
+    if tool in ("create_task", "edit_task", "record_case_result", "edit_case_result"):
+        fields.append("attachments")
+    return any(isinstance(item, dict) and "upload_id" in item
+               for field in fields if isinstance(args.get(field), list) for item in args[field])
+
+
+def _metadata(value):
+    """Keep mutation receipts without echoing bodies, credentials or signed locations."""
+    if isinstance(value, list):
+        return [_metadata(item) for item in value]
+    if not isinstance(value, dict):
+        return {}
+    result = {}
+    for k, v in value.items():
+        if k in ("case", "task", "document", "result", "comment", "uploaded_files",
+                 "attachments", "added_attachments", "evidence", "files", "image", "data"):
+            result[k] = _metadata(v)
+        elif k in ("size", "size_bytes", "expires_in", "content_version", "revision",
+                   "version", "ok", "created"):
+            if type(v) is not (bool if k in ("ok", "created") else int):
+                raise ValueError
+            result[k] = v
+        elif k in ("created_at", "updated_at", "expires_at") and isinstance(v, str):
+            try:
+                datetime.fromisoformat(v.replace("Z", "+00:00"))
+                result[k] = v
+            except ValueError:
+                pass
+        elif k in ("image_ids", "file_ids", "attachment_ids") and isinstance(v, list):
+            result[k] = [item for item in v if _identifier(item)]
+        elif k in ("id", "task_id", "document_id", "case_id", "result_id", "comment_id",
+                   "image_id", "file_id", "upload_id", "attachment_id") and _identifier(v):
+            result[k] = v
+    return result
+
+
+def _identifier(value):
+    return isinstance(value, str) and re.fullmatch(
+        r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}", value)
+
+
+def _receipt(data, tool):
+    safe = _metadata(data)
+    resource = {
+        "private_notes": "image", "screenmap": "image", "agenda": "file",
+        "add_comment": "comment", "create_task": "task", "edit_task": "task",
+        "create_document": "document", "edit_document": "document",
+        "create_scenario_case": "case", "edit_scenario_case": "case",
+        "record_case_result": "result", "edit_case_result": "result",
+    }[tool]
+    if not isinstance(safe, dict) or not (
+        safe.get("id") or safe.get(resource + "_id") or
+        (isinstance(safe.get(resource), dict) and safe[resource].get("id"))
+    ):
+        raise ValueError
+    return safe
+
+
+def _safe_agenda_value(v):
+    if isinstance(v, dict):
+        if v.get("type") in ("image", "audio", "file", "resource"):
+            return "[숨김]"
+        return {k: _safe_agenda_value(val) for k, val in v.items()
+                if k not in ("base64", "data_base64", "headers", "blob", "bytes")}
+    if isinstance(v, list):
+        return [_safe_agenda_value(item) for item in v]
+    if isinstance(v, str) and re.search(r"(?i)(?:[?&](?:x-amz-|sig(?:nature)?=)|data:[^,]*;base64,)", v):
+        return "[숨김]"
+    return v
+
+
+def _local_preview(ops, terminal):
+    if not terminal.isatty():
+        return
+    # Render the retained operations here only. The server cannot supply these fields.
+    for i, op in enumerate(ops):
+        details = _safe_agenda_value(op)
+        if op.get("action") == "file_add":
+            details.pop("content", None)
+        print(f"{i + 1}. {json.dumps(details, ensure_ascii=False)}", file=terminal)
+
+
+def _agenda_output(data, args):
+    if args.get("preview"):
+        if type(data.get("removes")) is not bool:
+            raise ValueError
+        token = data["confirm_token"]
+        if not re.fullmatch(r"[0-9]+\.[A-Za-z0-9_-]{43}", token):
+            raise ValueError
+        expiry = datetime.fromisoformat(data["expires_at"].replace("Z", "+00:00"))
+        if int(expiry.timestamp()) != int(token.split(".")[0]):
+            raise ValueError
+        targets = []
+        if len(data["targets"]) != len(args["ops"]):
+            raise ValueError
+        for i, target in enumerate(data["targets"]):
+            op = args["ops"][i]
+            if type(target["index"]) is not int or target["index"] != i or target["action"] != op["action"]:
+                raise ValueError
+            row = {"index": i, "action": op["action"]}
+            for key in ("id", "board_id", "project_id", "author_id", "comment_id",
+                        "file_id", "space_id", "calendar_id", "journal_id", "upload_id"):
+                if (op.get(key) is not None) != (key in target):
+                    raise ValueError
+                if key in target:
+                    local = op[key]
+                    if key not in ("space_id", "calendar_id", "journal_id") or local not in ("calendar", "journal"):
+                        local = str(uuid.UUID(local))
+                    if local != target[key]:
+                        raise ValueError
+                    row[key] = local
+            if op["action"] == "file_add":
+                if type(target.get("size")) is not int or not 0 < target["size"] <= 5 * 1024 * 1024:
+                    raise ValueError
+                row["size"] = target["size"]
+            for key in ("revision", "target_revision"):
+                if op.get(key) is not None or key in target:
+                    if type(target.get(key)) is not int or target[key] != op.get(key):
+                        raise ValueError
+                    row[key] = target[key]
+            targets.append(row)
+        _local_preview(args["ops"], sys.stderr)
+        return dict(confirm_token=token, expires_at=expiry.isoformat(),
+                    removes=data["removes"], targets=targets)
+    if type(data.get("interrupted", False)) is not bool:
+        raise ValueError
+    results = []
+    if not isinstance(data["results"], list) or len(data["results"]) != len(args["ops"]):
+        raise ValueError
+    for i, item in enumerate(data["results"]):
+        if type(item["index"]) is not int or item["index"] != i or type(item["ok"]) is not bool:
+            raise ValueError
+        row = {"index": i, "ok": item["ok"] is True}
+        if row["ok"]:
+            value = item.get("data")
+            # Keep revisions and IDs for mixed operations without echoing file bodies.
+            row["data"] = _receipt(value, "agenda") if args["ops"][i]["action"] == "file_add" else _metadata(value)
+        else:
+            code = item.get("error", "")
+            row["error"] = code if code in _UPLOAD_HINTS or code in {
+                "not_executed", "invalid_agenda", "not_found", "revision_conflict", "file_too_large",
+                "confirm_required", "too_many_requests", "internal", "bad_request", "unauthorized",
+            } else "unknown"
+        results.append(row)
+    return dict(results=results, interrupted=data.get("interrupted", False))
+
+
+def call(tool, args, *, return_result=False):
+    if return_result or not _direct_write(tool, args):
+        return _call(tool, args, return_result=return_result)
+    try:
+        return _call(tool, args, return_result=False)
+    except Exception:
+        print("첨부 결과를 확인하지 못했습니다. 다시 시도하기 전에 저장 여부를 확인하세요.")
+        return 1
+
+
+_UPLOAD_HINTS = {
+    "comment_images_only": "댓글에는 이미지만 첨부할 수 있습니다.",
+    "attachments_log_only": "첨부 유형을 로그로 지정하세요.",
+    "file_type_not_allowed": "지원하지 않는 파일 형식입니다.",
+    "edit_conflict": "글이 변경됐습니다. 최신 내용을 확인한 뒤 다시 수정하세요.",
+    "duplicate_file_name": "본문 파일 이름이 중복됩니다. 서로 다른 이름을 사용하세요.",
+    "unreferenced_file": "본문에서 첨부 파일을 참조하도록 Markdown 링크를 확인하세요.",
+    "request_in_progress": "이전 요청의 저장 여부를 확인하세요. 새 요청으로 다시 보내지 마세요.",
+    "request_conflict": "같은 요청 ID의 기존 입력과 현재 입력이 다릅니다. 저장 내역을 확인하세요.",
+    "confirm_token_mismatch": "확인 기한이 지났거나 작업이 변경됐습니다. 다시 미리 보고 승인받으세요.",
+    "invalid_upload": "파일 소유자와 형식, 만료 여부를 확인하세요.",
+    "direct_upload_unavailable": "직접 전송을 사용할 수 없습니다.",
+    "upload_limit": "임시 파일 한도에 도달했습니다.",
+    "forbidden": "대상에 쓸 권한을 확인하세요.",
+    "storage_full": "저장 공간이 부족합니다.",
+    "owner_storage_full": "프로젝트 소유자의 저장 공간이 부족합니다.",
+    "personal_storage_full": "내 저장 공간이 부족합니다.",
+}
+
+
+def _upload_error(result):
+    for part in result.get("content") or []:
+        code = part.get("text", "").partition(":")[0]
+        if code in _UPLOAD_HINTS:
+            return f"{code} {_UPLOAD_HINTS[code]}"
+    return "첨부 요청이 실패했습니다. 저장 여부와 권한을 확인하세요."
+
+
+def _call(tool, args, *, return_result):
+    if not return_result and (
+        (tool == "attachment_upload" and args.get("action") == "reserve")
+        or (tool == "screenmap" and args.get("action") == "reserve_image")
+    ):
+        print("서명 주소를 보호하려면 attachment.py 또는 screenmap.py를 사용하세요.")
+        return 2
     token = access_token()
     if not token:
         print("RECONNECT_REQUIRED: DoItQA 연결이 필요합니다. 연결을 다시 시작하세요.")
@@ -372,6 +582,28 @@ def call(tool, args):
         return 0
     _, res = rpc("tools/call", {"name": tool, "arguments": args}, sid)
     result = res.get("result", res)
+    if return_result:
+        return result
+    if _direct_write(tool, args):
+        # Raw terminal diagnostics must never echo an upstream response.
+        if result.get("isError") or "error" in result or not result.get("content"):
+            print(_upload_error(result))
+            return 1
+        part, = result["content"]
+        data = json.loads(part["text"])
+        if not isinstance(data, dict):
+            raise ValueError
+        if tool == "agenda" and args.get("action") == "batch":
+            safe = _agenda_output(data, args)
+        elif tool == "attachment_upload":
+            size = data["size"]
+            if type(size) is not int or not 1 <= size <= 20 * 1024 * 1024 or data["expires_in"] != 1800:
+                raise ValueError
+            safe = dict(upload_id=str(uuid.UUID(data["upload_id"])), size=size, expires_in=1800)
+        else:
+            safe = _receipt(data, tool)
+        print(json.dumps(safe, ensure_ascii=False))
+        return 0
     for part in result.get("content", []):
         print(part.get("text", json.dumps(part, ensure_ascii=False)[:2000]))
     return 1 if result.get("isError") else 0
