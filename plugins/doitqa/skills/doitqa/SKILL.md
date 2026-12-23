@@ -9,6 +9,10 @@ description: Use for DoItQA work including backlog UI previews (HTML 시안), ap
 
 질문 경로는 이 규칙을 우선한다. 직접 모드는 사용자에게 묻는다. 스레드 모드는 대상과 권한을 먼저 확인한 뒤 팀에 요청한다. 기본 자동 모드에서는 사용자가 결정할 사항은 직접 묻고 다른 팀원이 결정할 사항은 스레드를 쓴다. 결정자나 대상이 모호하면 작성 전에 묻는다. 답을 기다리는 동안 독립적인 작업은 계속한다.
 
+일반 스레드 공개 범위는 `threads`의 create 또는 update에서 지정합니다. 새 일반 스레드는 생략하면 프로젝트 전체에 공개됩니다. update에서 생략하면 기존 범위를 유지합니다.
+- `visibility: "project"`는 프로젝트 전체, `"selected"`는 지정 멤버(`viewer_ids` 배열), `"inherit"`는 선택한 보드(`source_board_id`)의 현재 열람 권한을 따릅니다. 지정 멤버에는 작성자와 결정자가 포함됩니다. 이슈에 연결된 스레드는 항상 이슈 권한을 상속하므로 공개 범위 필드를 보내지 마세요.
+- `action: "viewers"`와 project_id에 source_board_id 또는 issue_id를 추가하면 대상별 열람 가능 멤버를 미리 확인할 수 있습니다. 실제 스레드는 get 또는 list의 `viewers`에서 확인하세요. 이 명단은 현재 열람 가능한 사람을 뜻하며 읽음 기록과 다릅니다. 범위를 넓히면 이전 대화와 첨부도 공개되므로 사용자가 지정한 범위를 지키세요.
+
 - MCP `threads` 또는 scripts 폴더의 `python3 connect.py call threads '{"project_id":"…","action":"list"}'`를 사용한다. 이슈에서는 issue_id를 지정한다. 새 질문을 만들기 전에 list로 미해결 질문을 찾고 get에 thread_id를 넣어 권한과 version을 확인한다. 같은 출처에서 같은 사람에게 같은 내용을 이미 물었다면 기존 스레드를 이어 쓴다. 일치하는 질문이 없을 때만 create를 호출한다.
 - 변경마다 request_id를 새로 만들고 재시도에는 같은 입력과 ID를 쓴다. 기존 내용을 바꿀 때 expected_version을 보낸다. 결과를 get으로 다시 확인한다. 스레드는 create(title, kind, text), update, handover, delete를 쓴다. post에는 quote_id와 mentions를 넣을 수 있다. edit, remove, react, change_reaction, unreact에는 message_id를 쓴다.
 - ask, edit_question, delete_question, request_answers, withdraw_request로 질문과 요청을 관리한다. mode는 text, single, multiple이며 targets와 requesters는 계정 ID 목록이다. answer, edit_answer에는 question_id와 question_version을 지정한다. withdraw_answer, acknowledge, adopt는 응답을 대상으로 한다. 첨부할 때는 attachment.py로 준비한 upload_id와 name, mime, message_id를 attach에 보낸다. 교체할 때는 같은 항목에 기존 file_id를 추가해 replace_file을 호출한다. file과 detach에는 message_id와 file_id를 함께 보낸다.
