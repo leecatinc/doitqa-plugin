@@ -1,9 +1,20 @@
 ---
 name: doitqa
-description: Use for DoItQA work including backlog UI previews (HTML 시안), approval and design QA - installing, updating ("DoItQA 플러그인 업데이트해줘", "플러그인 업데이트") or connecting DoItQA ("DoItQA 설치해줘", "DoItQA 연결해줘"), capturing and organizing ScreenMap screenshots (스크린맵), reading and writing calendars and journals (캘린더·일정·일지, agenda), reading DoItQA projects, boards, tasks, documents, comments, attachments, test scenarios and AI reference documents, the allowed writes (tasks, status, assignee, priority, due date, tags, a title for an untitled task, deleting and restoring posts on the web's rules, editing and deleting your own comments, documents, Markdown bodies with images and files, comments with images, AI history records, scenarios, cases, runs, results, AI reference documents), and working on DoItQA tasks ("이 보드의 TO DO 태스크 모두 처리해줘"). Also use when DoItQA tools are missing or say authorization is required.
+description: Use for DoItQA work including backlog UI previews (HTML 시안), approval and design QA - installing, updating ("DoItQA 플러그인 업데이트해줘", "플러그인 업데이트") or connecting DoItQA ("DoItQA 설치해줘", "DoItQA 연결해줘"), capturing and organizing ScreenMap screenshots (스크린맵), project threads (스레드, 팀 질문과 의사결정), reading and writing calendars and journals (캘린더·일정·일지, agenda), reading DoItQA projects, boards, tasks, documents, comments, attachments, test scenarios and AI reference documents, the allowed writes (tasks, status, assignee, priority, due date, tags, a title for an untitled task, deleting and restoring posts on the web's rules, editing and deleting your own comments, documents, Markdown bodies with images and files, comments with images, AI history records, scenarios, cases, runs, results, AI reference documents), and working on DoItQA tasks ("이 보드의 TO DO 태스크 모두 처리해줘"). Also use when DoItQA tools are missing or say authorization is required.
 ---
 
 # DoItQA
+
+## 프로젝트 스레드
+
+질문 경로는 이 규칙을 우선한다. 직접 모드는 사용자에게 묻는다. 스레드 모드는 대상과 권한을 먼저 확인한 뒤 팀에 요청한다. 기본 자동 모드에서는 사용자가 결정할 사항은 직접 묻고 다른 팀원이 결정할 사항은 스레드를 쓴다. 결정자나 대상이 모호하면 작성 전에 묻는다. 답을 기다리는 동안 독립적인 작업은 계속한다.
+
+- MCP `threads` 또는 scripts 폴더의 `python3 connect.py call threads '{"project_id":"…","action":"list"}'`를 사용한다. 이슈에서는 issue_id를 지정한다. 새 질문을 만들기 전에 list로 미해결 질문을 찾고 get에 thread_id를 넣어 권한과 version을 확인한다. 같은 출처에서 같은 사람에게 같은 내용을 이미 물었다면 기존 스레드를 이어 쓴다. 일치하는 질문이 없을 때만 create를 호출한다.
+- 변경마다 request_id를 새로 만들고 재시도에는 같은 입력과 ID를 쓴다. 기존 내용을 바꿀 때 expected_version을 보낸다. 결과를 get으로 다시 확인한다. 스레드는 create(title, kind, text), update, handover, delete를 쓴다. post에는 quote_id와 mentions를 넣을 수 있다. edit, remove, react, change_reaction, unreact에는 message_id를 쓴다.
+- ask, edit_question, delete_question, request_answers, withdraw_request로 질문과 요청을 관리한다. mode는 text, single, multiple이며 targets와 requesters는 계정 ID 목록이다. answer, edit_answer에는 question_id와 question_version을 지정한다. withdraw_answer, acknowledge, adopt는 응답을 대상으로 한다. 첨부할 때는 attachment.py로 준비한 upload_id와 name, mime, message_id를 attach에 보낸다. 교체할 때는 같은 항목에 기존 file_id를 추가해 replace_file을 호출한다. file과 detach에는 message_id와 file_id를 함께 보낸다.
+- summarize로 요약하고 propose, revise_proposal에 text와 evidence_ids를 보낸다. withdraw_proposal, reject, reopen과 history로 정정과 이력을 관리한다. 최종안 확정은 사람이 한다. 명시적으로 요청한 경우에만 사유를 남겨 require로 필수를 켠다. 해제는 release_request로 approver_id 한 명에게 앱 승인을 요청하고 release_get으로 결과를 확인한다. 승인 전에는 완료를 시도하지 않는다.
+- 확정 후 선택한 후속 작업에만 decision_version과 함께 follow_create, follow_link, follow_append, follow_replace, follow_unlink를 쓴다. 개인 설정은 preferences, save_preferences를 쓴다.
+- 재개할 때 `python3 threads.py PROJECT_UUID THREAD_UUID`로 changes를 읽고 정정과 철회, 최신 확정문을 대조한다. 처리한 순번까지만 `--commit 순번`으로 기록하고 다음 변경을 읽는다. 이 작업은 사용자의 읽음 표시를 바꾸지 않는다. 권한을 잃으면 이전 내용을 재사용하지 않는다.
 
 **태스크 처리를 부탁받으면 각 태스크의 담당자가 연결된 사용자임을 먼저 확인하고 상태 바꾸기를 반드시 합니다. 담당자가 없으면 연결된 사용자에게 배정하고 확인한 뒤 진행, 변경을 마치면 해결, 자체 QA를 통과하면 AI 검증(상태 이름 고르기와 없을 때의 처리는 아래 규칙). 예: TO DO / IN PROGRESS / RESOLVED / AI VERIFIED / DONE / CANCELED 보드에서는 IN PROGRESS → RESOLVED → AI VERIFIED 순서로 진행합니다. AI 작업은 AI VERIFIED에서 멈추며 최종 완료는 사람이 결정합니다. 조회 후 다음 대화에서 작업을 요청받아도 각 이슈에 같은 절차를 적용합니다. 코드나 파일을 수정하기 전에 get_task로 담당자와 진행 상태를 확인하세요. 미배정이면 connected_user_id로 먼저 배정하고 다시 확인한 뒤 진행 상태로 전환하세요. 담당자가 다르면 명시적인 재배정 요청 없이 덮어쓰지 마세요. 이슈별로 확인한 담당자와 상태 전환 결과를 완료 보고에 포함하세요.**
 

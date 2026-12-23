@@ -346,6 +346,8 @@ def headers():
 
 
 def _direct_write(tool, args):
+    if tool == "threads":
+        return args.get("action") in ("attach", "replace_file")
     action = args.get("action")
     if tool == "attachment_upload":
         return True
@@ -600,6 +602,9 @@ def _call(tool, args, *, return_result):
             if type(size) is not int or not 1 <= size <= 20 * 1024 * 1024 or data["expires_in"] != 1800:
                 raise ValueError
             safe = dict(upload_id=str(uuid.UUID(data["upload_id"])), size=size, expires_in=1800)
+        elif tool == "threads":
+            safe = {k: str(uuid.UUID(data[k])) for k in ("thread_id", "file_id", "message_id")}
+            safe["version"] = int(data["version"])
         else:
             safe = _receipt(data, tool)
         print(json.dumps(safe, ensure_ascii=False))
