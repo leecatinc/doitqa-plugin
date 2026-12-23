@@ -510,11 +510,13 @@ def _agenda_output(data, args):
     return dict(results=results, interrupted=data.get("interrupted", False))
 
 
-def call(tool, args, *, return_result=False):
-    if return_result or not _direct_write(tool, args):
-        return _call(tool, args, return_result=return_result)
+def call(tool, args, *, return_result=False, transport=None, result_only=False, verified_connection=None, managed_publish=None):
+    options = dict(transport=transport, result_only=result_only,
+                   verified_connection=verified_connection, managed_publish=managed_publish)
+    if result_only or return_result or not _direct_write(tool, args):
+        return _call(tool, args, return_result=return_result, **options)
     try:
-        return _call(tool, args, return_result=False)
+        return _call(tool, args, return_result=False, **options)
     except Exception:
         print("첨부 결과를 확인하지 못했습니다. 다시 시도하기 전에 저장 여부를 확인하세요.")
         return 1
@@ -548,7 +550,7 @@ def _upload_error(result):
     return "첨부 요청이 실패했습니다. 저장 여부와 권한을 확인하세요."
 
 
-def _call(tool, args, *, return_result):
+def _call(tool, args, *, return_result, transport, result_only, verified_connection, managed_publish):
     if not return_result and (
         (tool == "attachment_upload" and args.get("action") == "reserve")
         or (tool == "screenmap" and args.get("action") == "reserve_image")
@@ -557,8 +559,14 @@ def _call(tool, args, *, return_result):
         return 2
     token = access_token()
     if not token:
+        if result_only:
+            raise ValueError("connection unavailable")
         print("RECONNECT_REQUIRED: DoItQA 연결이 필요합니다. 연결을 다시 시작하세요.")
         return 2
+    # Check the same credential used for the whole RPC, including initialization.
+    if verified_connection is not None and not secrets.compare_digest(
+            hashlib.sha256(token.encode()).hexdigest(), verified_connection):
+        raise ValueError("connection changed; verify the account again")
     hdr = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
 
     def rpc(method, params, sid=None, notify=False):
@@ -566,7 +574,14 @@ def _call(tool, args, *, return_result):
         if not notify:
             body["id"] = 1
         h = dict(hdr, **({"Mcp-Session-Id": sid} if sid else {}))
-        with urllib.request.urlopen(urllib.request.Request(MCP, data=json.dumps(body).encode(), headers=h), timeout=60) as r:
+        if method == 'tools/call' and managed_publish is not None:
+            if not (verified_connection and result_only and transport is not None and
+                    tool in ('edit_ai_reference','edit_scenario_run','edit_case_result')):
+                raise ValueError('invalid managed publication')
+            h['X-DoItQA-Device'] = managed_publish()
+            h['X-DoItQA-Revision-Cache'] = '2'
+        send = transport.open if transport is not None else urllib.request.urlopen
+        with send(urllib.request.Request(MCP, data=json.dumps(body).encode(), headers=h), timeout=60) as r:
             raw = r.read().decode()
             sid = r.headers.get("Mcp-Session-Id") or sid
         if raw.lstrip().startswith(("event:", "data:")):
@@ -583,6 +598,11 @@ def _call(tool, args, *, return_result):
         print(json.dumps([t["name"] for t in res["result"]["tools"]], ensure_ascii=False))
         return 0
     _, res = rpc("tools/call", {"name": tool, "arguments": args}, sid)
+    if result_only:
+        result = res["result"]
+        if result.get("isError") or len(result["content"]) != 1:
+            raise ValueError("tool call failed")
+        return json.loads(result["content"][0]["text"])
     result = res.get("result", res)
     if return_result:
         return result
