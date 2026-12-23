@@ -114,6 +114,13 @@ Claude가 셸을 쓸 수 없을 때만 사용자가 한 가지를 합니다: 터
 - 특정 회차를 요청하면 실제 `run_id`로 조회하고 `counts`, `mark`, `is_run_target`을 사용하세요. `run_id`를 생략하면 이 필드는 최신 회차 기준입니다. 이전 서버에 `latest_counts`가 없으면 전체 집계가 제공되지 않는다고 알려 주세요.
 - 전체 회차는 조회용입니다. 결과를 기록할 때는 실제 현재 회차와 케이스 리비전을 확인하세요. AI가 사람의 수동 판정을 대신 기록하지 마세요.
 
+## 테스트 범위 선택
+
+- 케이스를 만들거나 수정할 때 `create_scenario_case`, `edit_scenario_case`의 `min_scope`로 처음 실행할 등급을 지정한다. Smoke(간이), Core(핵심), Extended(확장), Full(전체) 순이며 소문자로 보낸다. 수정에서 생략하면 유지하고 null로 보내면 미분류가 된다.
+- `get_scenario`의 `min_scope` 필터는 정확히 한 등급만 찾는다. 미분류만 찾을 때는 `unclassified`를 쓴다.
+- `create_scenario_run`에 예를 들어 `{"board_id":"<보드 ID>","name":"로그인","test_scope":"core","preview_only":true}`를 보내 대상 수를 확인한다. Core는 Smoke와 Core를 포함하며 미분류도 모든 범위에 포함된다. 상위 등급이 필요하면 `include_cases`에 `case_id`와 `reason`을 함께 넣는다. 범위를 생략한 생성 요청은 기존 방식으로 실행된다.
+- 실제 생성 시 `preview_only`를 뺀다. `get_scenario_run`에 시나리오와 회차 ID를 보내 `scope_cases`에 포함된 대상만 실행하고 `scope_stats`로 당시 등급별 결과를 확인한다. 대상이 없으면 통과로 기록하지 않는다.
+
 ## 테스트 결과에 장비 기록하기
 
 `record_case_result`로 결과를 남기거나 `edit_case_result`로 근거를 수정할 때는 PASS·FAIL·보류 모두 **케이스별 `evidence` 첫 줄에 실제 사용한 장비를 모두** 적습니다. 회차 메모만으로 대신하지 않습니다.
