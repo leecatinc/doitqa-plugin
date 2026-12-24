@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>장면 안내</title>
+<style>
+body{font:16px/1.55 system-ui;color:#172b42;margin:0;background:#f3f7fb}
+main{margin:auto;max-width:760px;padding:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{min-height:44px;border:1px solid #c8d9e2;border-radius:10px;background:white;color:#164054;padding:8px 16px;font:inherit;cursor:pointer}
+.on{color:white;background:#08796d}
+section{margin:16px 0;padding:18px;background:white;border-radius:18px}
+.stage{position:relative;height:145px;background:#e3f3f2;border-radius:10px}
+.child .stage{background:#fff2da}
+.dot{position:absolute;top:48px;left:5%;width:42px;height:42px;border-radius:50%;background:#0b776b;animation:travel 4s infinite alternate linear paused}
+.child .dot{background:#c36813}
+.play .dot{animation-play-state:running}
+@keyframes travel{to{left:75%}}
+img{max-width:100%;height:auto}
+</style>
+<main id="scene" class="adult">
+<h1>움직임 살펴보기</h1>
+<nav><button id="adult" class="on" onclick="choose(0)">성인</button><button id="child" onclick="choose(1)">소아</button></nav>
+<section id="first"><b>1 / 2　점의 위치</b><p>왼쪽의 점을 보고 재생을 눌러 보세요.</p><div class="stage"><div class="dot"></div></div></section>
+<section id="second" hidden><b>2 / 2　이동 방향</b><p>점이 오른쪽으로 이동하는 모습을 확인하세요.</p><div class="stage"><div class="dot"></div></div></section>
+<nav><button id="previous" onclick="show(0)">이전</button><button id="play" class="on" onclick="toggle()">재생</button><button id="next" onclick="show(1)">다음</button></nav>
+</main>
+<script>
+let playing=false,age=0
+function draw(){
+ document.getElementById('scene').className=(age?'child':'adult')+(playing?' play':'')
+ document.getElementById('adult').className=age?'':'on'
+ document.getElementById('child').className=age?'on':''
+ document.getElementById('play').textContent=playing?'일시정지':'재생'
+}
+function choose(which){age=which;draw()}
+function show(index){
+ document.getElementById('first').hidden=index===1
+ document.getElementById('second').hidden=index===0
+ playing=false
+ draw()
+}
+function toggle(){playing=!playing;draw()}
+</script></html>

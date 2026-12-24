@@ -354,7 +354,7 @@ def _direct_write(tool, args):
     if tool == "screenmap":
         return action == "confirm_image"
     if tool == "private_notes":
-        return action == "upload_image" and "upload_id" in args
+        return action == "upload_file" or (action == "upload_image" and "upload_id" in args)
     if tool == "agenda":
         return (action == "file_add" and "upload_id" in args) or (
             action == "batch" and isinstance(args.get("ops"), list) and any(isinstance(op, dict) and op.get("action") == "file_add"
@@ -523,9 +523,11 @@ def call(tool, args, *, return_result=False, transport=None, result_only=False, 
 
 
 _UPLOAD_HINTS = {
-    "comment_images_only": "댓글에는 이미지만 첨부할 수 있습니다.",
+    "comment_images_only": "이 댓글이 지원하는 이미지나 미디어 형식을 확인하세요.",
     "attachments_log_only": "첨부 유형을 로그로 지정하세요.",
     "file_type_not_allowed": "지원하지 않는 파일 형식입니다.",
+    "file_too_large": "파일별 크기 한도를 확인하세요. 대용량 미디어는 직접 전송하세요.",
+    "files_too_large": "일반 첨부와 Base64 파일의 합계는 요청당 36MiB까지입니다.",
     "edit_conflict": "글이 변경됐습니다. 최신 내용을 확인한 뒤 다시 수정하세요.",
     "duplicate_file_name": "본문 파일 이름이 중복됩니다. 서로 다른 이름을 사용하세요.",
     "unreferenced_file": "본문에서 첨부 파일을 참조하도록 Markdown 링크를 확인하세요.",
@@ -619,12 +621,16 @@ def _call(tool, args, *, return_result, transport, result_only, verified_connect
             safe = _agenda_output(data, args)
         elif tool == "attachment_upload":
             size = data["size"]
-            if type(size) is not int or not 1 <= size <= 20 * 1024 * 1024 or data["expires_in"] != 1800:
+            if type(size) is not int or not 1 <= size <= 500_000_000 or data["expires_in"] != 1800:
                 raise ValueError
             safe = dict(upload_id=str(uuid.UUID(data["upload_id"])), size=size, expires_in=1800)
         elif tool == "threads":
             safe = {k: str(uuid.UUID(data[k])) for k in ("thread_id", "file_id", "message_id")}
             safe["version"] = int(data["version"])
+        elif tool == "private_notes" and args.get("action") == "upload_file":
+            if type(data["size"]) is not int or not 1 <= data["size"] <= 500_000_000:
+                raise ValueError
+            safe = dict(id=str(uuid.UUID(data["id"])), size=data["size"])
         else:
             safe = _receipt(data, tool)
         print(json.dumps(safe, ensure_ascii=False))

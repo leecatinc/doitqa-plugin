@@ -1,6 +1,6 @@
 ---
 name: doitqa
-description: Use for "지식베이스 기획들 업데이트 해줘", 기획 최신화, 화면별 기능 명세·테스트 연결 and DoItQA work including backlog UI previews (HTML 시안), approval and design QA - installing, updating ("DoItQA 플러그인 업데이트해줘", "플러그인 업데이트") or connecting DoItQA ("DoItQA 설치해줘", "DoItQA 연결해줘"), capturing and organizing ScreenMap screenshots (스크린맵), project threads (스레드, 팀 질문과 의사결정), reading and writing calendars and journals (캘린더·일정·일지, agenda), reading DoItQA projects, boards, tasks, documents, comments, attachments, test scenarios and Knowledge Base documents, the allowed writes (tasks, status, assignee, priority, due date, tags, a title for an untitled task, deleting and restoring posts on the web's rules, editing and deleting your own comments, documents, Markdown bodies with images and files, comments with images, AI history records, scenarios, cases, runs, results, Knowledge Base documents), and working on DoItQA tasks ("이 보드의 TO DO 태스크 모두 처리해줘"). Also use when DoItQA tools are missing or say authorization is required.
+description: Use for "지식베이스 기획들 업데이트 해줘", 기획 최신화, 화면별 기능 명세·테스트 연결 and DoItQA work including backlog UI previews (HTML 시안), approval and design QA - installing, updating ("DoItQA 플러그인 업데이트해줘", "플러그인 업데이트") or connecting DoItQA ("DoItQA 설치해줘", "DoItQA 연결해줘"), capturing and organizing ScreenMap screenshots (스크린맵), project threads (스레드, 팀 질문과 의사결정), reading and writing calendars and journals (캘린더·일정·일지, agenda), reading DoItQA projects, boards, tasks, documents, comments, attachments, test scenarios and Knowledge Base documents, the allowed writes (tasks, status, assignee, priority, due date, tags, a title for an untitled task, deleting and restoring posts on the web's rules, editing and deleting your own comments, documents, Markdown bodies with images and files, comments with images and media, AI history records, scenarios, cases, runs, results, Knowledge Base documents), and working on DoItQA tasks ("이 보드의 TO DO 태스크 모두 처리해줘"). Also use when DoItQA tools are missing or say authorization is required.
 ---
 
 # DoItQA
@@ -20,7 +20,9 @@ description: Use for "지식베이스 기획들 업데이트 해줘", 기획 최
 - `action: "viewers"`와 project_id에 source_board_id 또는 issue_id를 추가하면 대상별 열람 가능 멤버를 미리 확인할 수 있습니다. 실제 스레드는 get 또는 list의 `viewers`에서 확인하세요. 이 명단은 현재 열람 가능한 사람을 뜻하며 읽음 기록과 다릅니다. 범위를 넓히면 이전 대화와 첨부도 공개되므로 사용자가 지정한 범위를 지키세요.
 
 - MCP `threads` 또는 scripts 폴더의 `python3 connect.py call threads '{"project_id":"…","action":"list"}'`를 사용한다. 이슈에서는 issue_id를 지정한다. 새 질문을 만들기 전에 list로 미해결 질문을 찾고 get에 thread_id를 넣어 권한과 version을 확인한다. 같은 출처에서 같은 사람에게 같은 내용을 이미 물었다면 기존 스레드를 이어 쓴다. 일치하는 질문이 없을 때만 create를 호출한다.
-- 새 글은 첫 메시지가 원문입니다. 제목을 생략한 요청에는 본문을 요약한 제목을 제안해 함께 보냅니다. 제목이 비어 있으면 서버는 첫 줄을 사용합니다. 원문은 edit, 질문 원문은 edit_question으로 고치며 제목도 함께 보낼 수 있습니다. 서식이 있으면 text와 함께 rich에 편집기 JSON을 넣습니다. text만 수정하면 그 메시지의 서식이 사라지므로 먼저 get으로 확인하고 기존 서식과 파일 위치를 보존합니다. 파일은 기존 attach로 연결합니다.
+- 새 글은 첫 메시지가 원문입니다. 제목을 생략한 요청에는 본문을 요약한 제목을 제안해 함께 보냅니다. 제목이 비어 있으면 서버는 첫 줄을 사용합니다. 원문은 edit, 질문 원문은 edit_question으로 고치며 제목도 함께 보낼 수 있습니다. 파일은 attach로 연결합니다.
+- 문구만 고칠 때는 `get`으로 원문을 읽고 `edit`에 최신 `expected_version`과 새 `request_id`, 대상 ID를 넣으세요. 도구가 `find_text`와 `replace_text`를 지원하면 한 텍스트 노드에서 한 번만 일치하는 원문과 바꿀 문구를 함께 보냅니다. 본문 전체나 첨부 목록을 섞지 마세요. 빈 수정, 여러 곳에 일치하는 수정, 이전 버전으로 덮어쓰기는 중단하세요. 저장 후 기존 서식·첨부 위치·멘션이 유지됐는지 다시 읽어 확인하세요.
+- 전체 본문을 바꿀 때는 지원하는 `body_markdown` 또는 `text`와 편집기 JSON인 `rich`를 사용하세요. 기존 서식이나 첨부, 멘션을 보존할 수 없으면 일반 텍스트로 덮어쓰지 마세요.
 - 목록에 열람자가 필요 없으면 include_viewers를 false로 보냅니다. 상세는 get으로 확인합니다. 과거 결정은 decisions에서 사용자가 지정한 version을 골라 follow_link의 decision_version으로 보냅니다. kind는 issue, backlog, ai_ref, scenario 중 하나이며 target_id는 그 항목의 ID입니다. 과거 결정으로 새 문서를 만들거나 내용을 덧붙이지 않습니다.
 - 변경마다 request_id를 새로 만들고 재시도에는 같은 입력과 ID를 쓴다. 기존 내용을 바꿀 때 expected_version을 보낸다. 결과를 get으로 다시 확인한다. 스레드는 create(title, kind, text), update, handover, delete를 쓴다. post에는 quote_id와 mentions를 넣을 수 있다. edit, remove, react, change_reaction, unreact에는 message_id를 쓴다.
 - ask, edit_question, delete_question, request_answers, withdraw_request로 질문과 요청을 관리한다. mode는 text, single, multiple이며 targets와 requesters는 계정 ID 목록이다. answer, edit_answer에는 question_id와 question_version을 지정한다. withdraw_answer, acknowledge, adopt는 응답을 대상으로 한다. 첨부할 때는 attachment.py로 준비한 upload_id와 name, mime, message_id를 attach에 보낸다. 교체할 때는 같은 항목에 기존 file_id를 추가해 replace_file을 호출한다. file과 detach에는 message_id와 file_id를 함께 보낸다.
@@ -57,19 +59,40 @@ Do the installing and connecting yourself; never hand the user commands to run w
 - **단독 MCP**에서는 5분 동안 쓸 수 있는 업로드 주소가 클라이언트 기록에 남을 수 있습니다. 현재 세션에서 이 클라이언트를 신뢰한다는 사용자 확인을 받은 뒤에만 주소를 요청하세요. 확인하지 못하면 승인된 플러그인 내부 전송을 사용하거나 중단하세요.
 - **플러그인**에서는 스킬 폴더에서 `python3 -I -B scripts/attachment.py PATH --mime MIME`을 실행하세요. 주소는 스크립트 내부에서만 처리합니다. 반환된 `upload_id`를 같은 계정으로 사용하세요.
 - 단독 MCP에서 일반 파일은 로컬 도구로 크기와 SHA-256을 계산하고 `attachment_upload`에 `action=reserve`, 바이트 수 `size`, `mime`, 소문자 16진수 `sha256`을 보냅니다. 로컬 도구가 반환된 URL로 원본 바이트를 PUT합니다. HTTPS 기본 포트의 `.r2.cloudflarestorage.com` 호스트만 허용하세요. 사용자 정보가 있는 주소와 리디렉션은 거부하세요. Content-Type과 If-None-Match 값 *만 받아 사용하고 길이는 전송 도구가 설정하게 하세요. 인증 토큰을 보내지 마세요. 예약 후 10분 안에 같은 도구에 `action=confirm`과 `ticket`을 보내 확인하세요. PUT 응답이 412여도 서버 확인이 필요합니다.
+- 지식 베이스에 미디어를 첨부하려면 `attachment_upload`에 `action=stage_reference`, `board_id`, `name`, `upload_id`를 보냅니다. 받은 `id`를 `create_ai_reference` 또는 `edit_ai_reference`의 `attachment_ids`에 넣으세요. 수정할 때는 유지할 기존 ID도 모두 넣습니다. 이 필드를 생략하면 기존 첨부가 유지됩니다.
 - 새 업로드 경로에서 서명 주소나 파일 본문을 터미널, 대화, 로그에 남기지 마세요. 기존 다운로드 명령은 요청한 결과를 그대로 출력하므로 신뢰하는 환경에서 사용하세요. 직접 전송을 지원하지 않거나 확인에 실패하면 원인을 알리고 중단하세요. 자동으로 Base64로 전환하지 마세요. 저장 응답이 끊기면 먼저 대상의 저장 여부를 확인하세요. 확인 없이 다시 등록하지 마세요.
 
 대화에 적힌 upload_id만으로는 사용 권한을 확인할 수 없습니다. 같은 사용자 소유인지와 대상 권한을 확인하세요. 지원하는 첨부 위치에 upload_id 키가 하나라도 있으면 값이 null이어도 직접 첨부 규칙을 적용합니다. 각 파일에는 유효한 ID와 기존 인코딩 값 중 하나만 넣으세요. 모든 파일에 이 키가 없으면 기존 입력 규칙을 따릅니다. 일괄 일정 응답에 interrupted가 있으면 저장된 결과를 먼저 확인하고 not_executed 항목만 따로 검토하세요.
 
 예약한 MIME과 실제 전송 및 첨부 요청의 MIME은 대소문자까지 일치해야 합니다. 저장되지 않았음이 확실하면 유효 시간 안에 같은 ID를 다시 쓸 수 있습니다. 결과가 불분명하면 자동으로 재시도하지 말고 먼저 대상을 조회하세요. 본문 저장의 경우 같은 연결에서 24시간 이내에 같은 request_id와 같은 도구·인수를 보내면 기존 결과를 받습니다. 시나리오 케이스를 만들거나 수정하는 요청은 다시 보낼 때도 쓰기 권한이 필요합니다. 처리 중이면 request_in_progress가 반환됩니다. 같은 키로 직접 첨부 요청을 바꾸거나 직접 첨부와 Base64 방식을 서로 바꾸면 request_conflict가 반환됩니다.
 
-일반 첨부는 1바이트부터 파일당 20MiB까지입니다. MIME은 ASCII 3~150바이트로 `[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+` 전체와 일치해야 합니다. 정리 대기 중인 파일도 실제 삭제될 때까지 임시 한도에 포함됩니다. 본문과 로그를 합쳐 최대 10개, 36MiB까지 보낼 수 있습니다. 본문 파일은 서로 다른 이름으로 각각 참조하고 기존 첨부 참조도 유지하세요. 댓글에는 이미지만, 이슈의 별도 첨부에는 로그만 넣으세요. 내 메모 이미지는 5MiB까지입니다. 테스트 결과에는 사용자가 요청한 경우에만 증거 파일을 최대 2개 붙이세요.
+이슈·백로그·문서·지식 베이스·스레드·댓글·내 메모에서 미디어 첨부를 지원하는 위치에 아래 한도를 적용합니다. 먼저 연결된 도구의 입력 항목과 대상 권한을 확인하세요. 파일은 1바이트 이상이어야 합니다. 확장자와 MIME, 실제 형식이 일치해야 하며 1MB는 1,000,000바이트입니다.
+
+| 파일 | MIME | 직접 전송할 때 파일당 최대 크기 |
+| --- | --- | ---: |
+| MP4 · MOV · WebM | `video/mp4` · `video/quicktime` · `video/webm` | 500MB |
+| MP3 · WAV | `audio/mpeg` · `audio/wav` | 100MB |
+| HTML · HTM | `text/html` | 50MB |
+
+- 대용량 파일은 직접 전송하세요. 예를 들어 스킬 폴더에서 `python3 -I -B scripts/attachment.py demo.mp4 --mime video/mp4`를 실행한 뒤 본문에 `[재현 영상](file:demo.mp4)`를 넣고 `files`에 `name`, `mime_type`, `upload_id`를 보냅니다. 스레드에서는 `threads`의 `attach`에 `message_id`, `name`, `mime`, `upload_id`를 넣습니다. 교체 시 `replace_file`에 기존 `file_id`도 넣으세요.
+- 본문과 로그를 합쳐 최대 10개입니다. 기존 이미지·문서와 Base64 파일은 개당 20MiB, 합계 36MiB까지입니다. 댓글에는 이미지와 지원하는 미디어만 넣으세요. MIME은 ASCII 3~150바이트로 `[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+` 전체와 일치해야 합니다. 본문에서 새 파일마다 서로 다른 이름을 참조하고 기존 첨부 참조를 유지하세요. 정리 대기 중인 임시 파일도 삭제 전까지 한도에 포함됩니다.
+- 일정·내 메모 이미지 전용 경로는 파일당 5MiB입니다. 이슈의 별도 `attachments`에는 로그만 넣으세요. 테스트 결과 증거는 사용자가 요청한 경우에만 이미지나 로그로 최대 2개, 개당 20MiB까지 보냅니다. 테스트 케이스 본문과 이미지 전용 입력 등 별도 제한이 있는 위치에는 미디어 한도를 적용하지 마세요. 지원하지 않는 첨부를 다른 글이나 공개 위치로 옮기지 마세요.
+- `read_attachment`나 `threads`의 `file` 조회 한도를 넘으면 파일 정보와 `/attachments/{id}` 형식의 DoItQA 링크를 확인하세요. 현재 계정에 열람 권한이 있어야 열립니다. 서명 주소는 공유하지 마세요. 원본을 받지 못했다면 바이트를 검증했다고 보고하지 마세요.
 
 확인한 ID는 30분 안에 사용하세요. 저장하면 만료됩니다. 사용자별 임시 한도는 미확인 예약을 포함해 모든 연결 합계 100개, 500MiB입니다.
 
 1. 이슈·백로그·문서·테스트 케이스·댓글의 `files`, 태스크 로그와 요청받은 AI 결과 증빙의 `attachments`에 기존 파일명, 형식과 필요한 종류를 유지하고 `data_base64` 대신 `upload_id`를 넣으세요. 본문은 `![화면](file:shot.png)` 또는 `[보고서](file:report.pdf)`로 연결하세요.
-2. 내 메모는 `private_notes.upload_image`에서 `base64` 대신 `upload_id`를 보내고 반환된 메모 이미지 ID를 `attrs.assetId`에 넣으세요.
-3. 일정은 `agenda.file_add`에서 `content` 대신 `upload_id`를 보내세요. 파일당 최대 5MiB이며 일괄 요청도 파일을 하나씩 처리하세요. 기존 인코딩과 섞지 말고 다운로드는 따로 요청하세요. 직접 첨부 미리보기는 targets, removes, confirm_token, expires_at만 반환합니다. targets에는 순번과 동작, 요청에 포함된 대상 ID와 revision 또는 target_revision이 표시되고 파일 추가에는 upload_id와 바이트 크기도 포함됩니다. 원본 작업, 파일명, MIME은 반환하지 않습니다. 원본 작업은 로컬에 보관하고 파일명과 형식도 로컬에서 표시하세요. 미리보기의 대상과 파일을 대조해 사용자 확인이 필요한 경우 확인을 받은 뒤 같은 작업과 확인 토큰을 제출하세요.
+2. 내 메모 이미지는 `private_notes.upload_image`에서 `base64` 대신 `upload_id`를 보내고 반환된 메모 이미지 ID를 `attrs.assetId`에 넣으세요.
+3. 내 메모의 동영상·오디오·HTML은 같은 글의 `kind`와 `target_id`, `name`, `mime`, `upload_id`를 `private_notes.upload_file`에 보내세요. 반환된 `attrs`를 단락 안의 `attachment` 노드에 그대로 넣으세요. `connect.py`는 ID와 크기만 출력하므로 `assetId`와 `byteSize`에는 응답의 `id`와 `size`를, `fileName`과 `mimeType`에는 요청한 파일명(NFC)과 MIME을 넣으세요. 저장 후 `read`로 첨부와 링크를 확인하세요.
+4. 일정은 `agenda.file_add`에서 `content` 대신 `upload_id`를 보내세요. 파일당 최대 5MiB이며 일괄 요청도 파일을 하나씩 처리하세요. 기존 인코딩과 섞지 말고 다운로드는 따로 요청하세요. 직접 첨부 미리보기는 targets, removes, confirm_token, expires_at만 반환합니다. targets에는 순번과 동작, 요청에 포함된 대상 ID와 revision 또는 target_revision이 표시되고 파일 추가에는 upload_id와 바이트 크기도 포함됩니다. 원본 작업, 파일명, MIME은 반환하지 않습니다. 원본 작업은 로컬에 보관하고 파일명과 형식도 로컬에서 표시하세요. 미리보기의 대상과 파일을 대조해 사용자 확인이 필요한 경우 확인을 받은 뒤 같은 작업과 확인 토큰을 제출하세요.
+
+**DoItQA에서 미리 볼 HTML을 첨부할 때**
+
+1. 스킬 폴더의 `html/GUIDE.md`를 먼저 읽으세요. 예제를 새 파일에 복사해 단일 UTF-8 문서로 만들고 스크립트 없이도 첫 화면의 내용이 보이게 하세요. 외부 연결을 넣지 말고 원본을 브라우저로 직접 열지 마세요. 사용자 파일은 보존하고 수정은 사본에만 하세요.
+2. `html/GUIDE.md`에 따라 검사 환경을 준비하세요. `node html/check.cjs guide.html`로 검사하고 필수 조작은 `node html/check.cjs guide.html --steps '#next' '#previous'`처럼 실제 선택자를 순서대로 넣어 확인하세요. 390·768·1280px에서 첫 화면과 클릭 결과를 예상 상태와 대조하세요. 정적 검사만 끝났거나 실행기 SHA-256이 바뀌었거나 빈 화면·이미지 누락·가로 넘침·제한 모드가 보이면 게시를 멈추세요. 실패 위치, 이유, 실제 값과 한도, 수정 방법을 알리고 생성한 사본을 고쳐 다시 검사하세요. 파일 내용과 인증 정보를 외부 검사 서비스나 로그에 남기지 마세요.
+3. `python3 -I -B scripts/attachment.py guide.html --mime text/html --steps '#next' '#previous'`은 예약 직전에 다시 검사합니다. 순차 조작이 없으면 `--steps`를 생략하세요. 종료 코드 0과 `ready=true`를 모두 받은 동일한 바이트만 전송하세요. 검사 실패나 미확인 시 Base64나 다른 경로로 게시하지 마세요.
+4. 사용자가 **원본 다운로드만 명시적으로 요청**한 경우에만 `--download-only`를 붙이세요. 이 옵션은 플러그인의 HTML 미리보기 검사만 생략합니다. 서버의 표시 방식이나 권한을 바꾸지 않습니다. 검사 실패 후 자동으로 선택하거나 미리보기 검증을 마쳤다고 안내하지 마세요.
+5. 저장 후 첨부 ID와 본문 링크를 다시 읽으세요. 교체했다면 이전 링크도 갱신하세요. 미리보기용 HTML은 로그인한 DoItQA 뷰어에서 같은 조작을 반복하고 업로드, 로컬 검사, 로그인 후 검증 결과를 각각 보고하세요. 확인하지 못한 단계는 미검증으로 남기세요.
 
 스크린맵 원본은 최대 20MiB, 한 변 16,384px, 6,400만 화소까지이며 WebP 미리보기는 최대 1MiB입니다. 단독 MCP도 예약 전 같은 제한을 확인하세요. 원본과 미리보기 모두 응답의 `Content-Type`이 준비한 각 파일의 MIME과 같고 `If-None-Match`가 `*`인지 확인하세요. 다른 헤더나 리디렉션은 허용하지 마세요. 요청 키는 Python의 `str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(fields, sort_keys=True)))`로 계산하세요. `fields`에는 board_id, id, revision, kind, version(기본 빈 문자열), mime, size, sha256, attempt(기본 1)를 넣고 source는 제공된 경우에만 원문 그대로 추가하세요.
 
@@ -296,13 +319,15 @@ Writes are limited to what the tools offer (tasks, task status and assignee, a t
 
 ### Bodies, images and files
 
+이슈·문서·댓글·스레드에서 Markdown 서식을 지원하면 `<span style="color:#12ABEF;background-color:#FFF2CC;font-size:18px">수정 계획</span>`처럼 필요한 속성만 넣으세요. 글자색과 배경색은 `#RRGGBB` 6자리 HEX, 크기는 8~96px 정수로 제한합니다. 색상 이름, 3자리 HEX, `url()`이나 다른 스타일은 넣지 마세요.
+
 For legacy Base64 integrations, send `body_markdown` and put the files of that call in `files` (`{name, mime_type, data_base64}`; standard padded base64). This works on `create_task`, `edit_task`, `create_document`, `edit_document`, `create_scenario_case`, `edit_scenario_case` and `add_comment` (task, document, Knowledge Base document, or test case `case_id`).
 
 - An image between the text, like a pasted image: `![설명](file:shot.png)`. Right after it you may set `{placement=left|right|inline width=40..2000}`.
 - A file box in the body: `[보고서](file:report.pdf)` (pdf, txt, md, csv, json, docx, xlsx, pptx). Images are png, jpeg, gif or webp.
-- Every file in `files` must be referenced in the body. Comments take images only. Task logs go in `attachments` with `kind: "log"` (`create_task`, `edit_task`).
-- Limits: 20 MiB per file, 10 files and 36 MiB per call; a request over 56 MiB is refused with HTTP 413. The call stores everything or nothing.
-- Before editing a body, read it with `include_markdown: true` (`get_task`, `get_document`, `get_scenario_case`, `list_comments`), change that `body_markdown` and send it back, so images and files already in the post stay (`asset:<file_id>`). If `format_loss` is not empty (text color, alignment and the like), the edit is refused unless you send `allow_format_loss: true`; ask the user first.
+- Every file in `files` must be referenced in the body. Check each comment target for media support. Keep image-only targets restricted to images. Task logs go in `attachments` with `kind: "log"` (`create_task`, `edit_task`).
+- Legacy Base64 allows 20 MiB per file and 10 files totaling 36 MiB per call. A request over 56 MiB is refused with HTTP 413. The call stores everything or nothing.
+- Before editing a body, read it with `include_markdown: true` (`get_task`, `get_document`, `get_scenario_case`, `list_comments`), change that `body_markdown` and send it back, so images and files already in the post stay (`asset:<file_id>`). If `format_loss` is not empty (for example, unsupported alignment), the edit is refused unless you send `allow_format_loss: true`; ask the user first.
 - For each new task or document edit, provide a fresh `request_id` (8–100 characters) on the first call and reuse it only for the identical retry. If the item has a `version_base`, send it unchanged with its `edit_revision` as `expected_revision`. Otherwise send its `updated_at` as `base_updated_at`. For a case with `structure_base`, keep existing `asset:<file_id>` links in `body_markdown`, send the scenario's `structure_base` as `version_base`, the case's `content_version` as `expected_revision`, and a new UUID as `operation_id`. Reuse the UUID only for an identical retry. For legacy cases use `base_content_version` and `request_id`.
 - These need a connection allowed after they were added. If a tool answers "Reconnect DoItQA and approve the updated permissions", connect again (above).
 
