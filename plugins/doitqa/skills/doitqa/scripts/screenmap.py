@@ -75,7 +75,7 @@ def descriptor(data, mime):
     return {"mime": mime, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
-def upload(board_id, screen_id, revision, kind, version, path, attempt=1, source=None):
+def upload(board_id, screen_id, revision, kind, version, path, attempt=1, source=None, device=None):
     with path.open("rb") as src:
         raw = src.read(MAX_BYTES + 1)
     if not raw or len(raw) > MAX_BYTES:
@@ -84,6 +84,10 @@ def upload(board_id, screen_id, revision, kind, version, path, attempt=1, source
     args = dict(board_id=board_id, id=screen_id, revision=revision, kind=kind, version=version)
     if source is not None:
         args["source"] = source
+    if device is not None:
+        if kind != "actual" or not device.strip() or len(device) > 100 or not device.isprintable():
+            raise TransferError("실제 화면을 올릴 때만 기종을 100자 이내로 입력하세요.")
+        args["device"] = device.strip()
     desc = descriptor(data, mime)
     # Repeating the same command reuses this request even after a lost confirm response.
     key = json.dumps({**args, **desc, "attempt": attempt}, sort_keys=True)
@@ -130,6 +134,7 @@ def main():
     up.add_argument("--revision", type=int, required=True)
     up.add_argument("--kind", choices=["actual", "design", "reference"], required=True)
     up.add_argument("--source", help="Original HTTPS design link")
+    up.add_argument("--device", help="Model of the device used for an actual capture")
     up.add_argument("--version", default="")
     up.add_argument("--attempt", type=int, default=1, help="Increment only for a cancelled or expired upload")
     up.add_argument("--masked", action="store_true", required=True, help="Confirm permission and redaction")
