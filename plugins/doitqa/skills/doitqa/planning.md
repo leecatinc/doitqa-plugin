@@ -1,5 +1,7 @@
 # 기획과 화면별 기능 갱신
 
+백로그와 이슈 개발에서는 먼저 `get_project_automation(project_id)`을 조회하고 공식 스킬의 프로젝트 AI 자동화 절차를 따릅니다. 기획 문서와 화면 명세의 자동 갱신 여부는 각각 `knowledge_automation_enabled`와 `screenmap_automation_enabled`로 판단합니다. 자료를 쓰기 직전과 종료 전에도 다시 확인합니다.
+
 ## 작업할 프로젝트와 기준 확인
 
 1. 현재 열린 작업 폴더에서 대상 저장소의 `.doitqa.json`을 읽습니다. 예를 들어 `{"project_id":"프로젝트 UUID","scope":"be"}`에서 `project_id`를 `list_projects`와 대조하세요. 연결이 유일하면 그대로 진행합니다. 연결이 없거나 여러 저장소의 대상이 다르면 저장 전에 프로젝트를 확인합니다. 이름이 비슷하거나 계정에서 한 곳만 보인다는 이유로 추측하지 마세요.
